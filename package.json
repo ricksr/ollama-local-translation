@@ -1,0 +1,15 @@
+{
+  "name": "ollama-local-translation",
+  "private": false,
+  "type": "module",
+  "description": "Ollama setup scripts and client for local batch translation (Cursor skill included)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "warmup": "node scripts/warmup.mjs",
+    "example": "node examples/translate-json-batch.mjs",
+    "sandbox": "./scripts/start-ollama-sandbox.sh"
+  }
+}
