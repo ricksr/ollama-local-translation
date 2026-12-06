@@ -56,6 +56,18 @@ ollama-translate html public/guide.html --to "Japanese" --lang ja \
   --out public/ja/guide.html --tm .cache/tm-ja.json
 ```
 
+### `tm <file> [--prefix p] [--from a --to b] [--count] [--limit n]`
+
+Queries a translation memory file without loading a model. Handy for auditing what has been translated and for finding strings to re-translate.
+
+```bash
+ollama-translate tm .cache/tm-hi.json --prefix "Fix"          # entries starting with "Fix"
+ollama-translate tm .cache/tm-hi.json --from "A" --to "M"     # "A" <= source < "M"
+ollama-translate tm .cache/tm-hi.json --prefix "Fix" --count  # just the number
+```
+
+Results are printed as a JSON object, sorted by source string.
+
 ### `sandbox`
 
 Starts the CPU-only Docker container on port `11435` (see `scripts/start-ollama-sandbox.sh`). Use it on machines where you cannot install Ollama natively.
@@ -72,6 +84,14 @@ Starts the CPU-only Docker container on port `11435` (see `scripts/start-ollama-
 | `--keep <a,b>` | text, json, html | Terms to never translate. Defaults to common units such as KB, MB, px, JPEG, PDF. |
 | `--domain <text>` | text, json, html | Short tone hint, e.g. `"banking app"`. |
 | `--chunk <n>` | text, json, html | Strings per request. Defaults to 4, 6, or 10 depending on string length. |
+| `--glossary <file>` | text, json, html | JSON object of required translations, e.g. `{"photo": "फ़ोटो"}`. Only the entries a chunk contains are sent. |
+| `--concurrency <n>` | text, json, html | Requests in flight at once. Use on GPU hosts started with `OLLAMA_NUM_PARALLEL`. Default 1. |
+| `--sort-by-length` | text, json, html | Batch short strings together and long ones separately. Faster, but less shared context. |
+| `--no-prune` | text, json, html | Send the whole glossary and keep-list with every request. |
+| `--prefix <text>` | tm | Entries whose source starts with the text. |
+| `--from <a>`, `--to <b>` | tm | Entries with `a <= source < b`. Either bound may be omitted. |
+| `--count` | tm | Print only the number of matches. |
+| `--limit <n>` | tm | Maximum entries to print. |
 | `--lang <code>` | html | Sets `<html lang>`. |
 | `--full-page` | html | Translate the whole document, not just `<main>`. |
 | `--translate-tables` | html | Also translate `<tbody>` content. |
@@ -86,3 +106,4 @@ Starts the CPU-only Docker container on port `11435` (see `scripts/start-ollama-
 | `OLLAMA_NUM_THREAD` | unset | CPU threads for llama.cpp. |
 | `OLLAMA_JSON_FORMAT` | unset | `1` forces `format: "json"` on every request. |
 | `OLLAMA_TRANSLATE_CHUNK` | adaptive | Fixed chunk size. |
+| `OLLAMA_TRANSLATE_CONCURRENCY` | `1` | Default for `--concurrency`. |

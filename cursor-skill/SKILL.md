@@ -22,7 +22,9 @@ npx github:ricksr/ollama-local-translation json locales/en.json --to "Hindi (hi-
 npx github:ricksr/ollama-local-translation html page.html --to Japanese --lang ja --out ja/page.html
 ```
 
-For custom pipelines, import `translateStrings`, `translateJsonObject`, `translateHtml`, `loadTM`, and `saveTM` from the package. Always run `doctor` before diagnosing slowness, and quote its numbers rather than guessing.
+Useful options: `--glossary terms.json` (required translations, pruned per batch automatically), `--sort-by-length` (faster batching, less context), and `--concurrency N` (only on GPU hosts with `OLLAMA_NUM_PARALLEL` set; usually slower on a CPU sandbox). `ollama-translate tm <file> --prefix X` queries a translation memory without a model.
+
+For custom pipelines, import `translateStrings`, `translateJsonObject`, `translateHtml`, `loadTM`, `saveTM`, `Dictionary` (range and prefix queries), and `GlossaryMatcher` from the package. Always run `doctor` before diagnosing slowness, and quote its numbers rather than guessing.
 
 ## Choose runtime (in order)
 

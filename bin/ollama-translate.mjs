@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  Dictionary,
   loadTM,
   ollamaAvailable,
   ollamaChat,
@@ -27,6 +28,7 @@ Usage
   ollama-translate text <string…> --to <lang>  Translate strings and print JSON
   ollama-translate json <file> --to <lang>     Translate every string in a JSON locale file
   ollama-translate html <file> --to <lang>     Translate visible text in an HTML page
+  ollama-translate tm <file>                   Query a translation memory (--prefix, --from/--to, --count)
   ollama-translate sandbox                     Start the Docker CPU sandbox on :11435
 
 Options
@@ -38,18 +40,26 @@ Options
   --keep <a,b,c>     Terms to never translate (brand names, units)
   --domain <text>    Domain hint for tone, e.g. "exam photo instructions"
   --chunk <n>        Strings per request (default: adaptive 4–10)
+  --glossary <file>  JSON object of required term translations, e.g. {"photo": "फ़ोटो"}
+  --concurrency <n>  Requests in flight at once; raise only on GPU hosts (default: 1)
+  --sort-by-length   Batch short strings together and long ones separately (faster, less context)
+  --no-prune         Send the whole glossary and keep-list with every request
   --lang <code>      html: set <html lang="…">
   --full-page        html: translate the whole page, not just <main>
   --keep-tables      html: leave <tbody> content in the source language (default)
   --translate-tables html: translate <tbody> content too
   --bench            doctor: run a real generation benchmark
+  --prefix <text>    tm: entries whose source starts with <text>
+  --from <a> --to <b> tm: entries with a <= source < b (either bound optional)
+  --count            tm: print only the number of matches
+  --limit <n>        tm: maximum entries to print
   -h, --help         Show help
   -v, --version      Show version
 `;
 
 function parseArgs(argv) {
   const flags = { _: [] };
-  const bool = new Set(["full-page", "keep-tables", "translate-tables", "bench", "help", "version"]);
+  const bool = new Set(["full-page", "keep-tables", "translate-tables", "bench", "help", "version", "sort-by-length", "no-prune", "count"]);
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "-h") flags.help = true;
@@ -95,6 +105,10 @@ function batchOptions(flags) {
       keep: flags.keep ? flags.keep.split(",").map((s) => s.trim()).filter(Boolean) : undefined,
       domain: flags.domain,
       chunkSize: flags.chunk ? Number(flags.chunk) : undefined,
+      glossary: flags.glossary ? JSON.parse(fs.readFileSync(flags.glossary, "utf8")) : undefined,
+      concurrency: flags.concurrency ? Number(flags.concurrency) : undefined,
+      sortByLength: Boolean(flags["sort-by-length"]),
+      pruneGlossary: !flags["no-prune"],
       onProgress: progressBar,
       onRetry: ({ size }) => isTTY || process.stderr.write(dim(`  retry with ${size} strings\n`)),
       onChunk: (t) => saveTM(flags.tm, t),
@@ -180,6 +194,24 @@ async function main() {
       console.error(dim(`  ${strings} text nodes and attributes translated`));
       if (warnings()) console.error(yellow(`${warnings()} placeholder warning(s) — review the output`));
       return;
+    }
+    case "tm": {
+      const [file] = rest;
+      if (!file) throw new Error("tm: pass a translation memory .json file");
+      const dict = Dictionary.from(loadTM(file));
+      const limit = flags.limit ? Number(flags.limit) : Infinity;
+      const ranged = flags.from !== undefined || flags.to !== undefined;
+      if (flags.count) {
+        const n = flags.prefix !== undefined ? dict.countPrefix(flags.prefix) : ranged ? dict.count(flags.from, flags.to) : dict.size;
+        return console.log(n);
+      }
+      const rows =
+        flags.prefix !== undefined
+          ? dict.prefix(flags.prefix, { limit })
+          : ranged
+            ? dict.range(flags.from, flags.to, { limit })
+            : dict.entries().slice(0, limit);
+      return console.log(JSON.stringify(Object.fromEntries(rows), null, 2));
     }
     case "sandbox": {
       const r = spawnSync(path.join(pkgRoot, "scripts", "start-ollama-sandbox.sh"), { stdio: "inherit" });

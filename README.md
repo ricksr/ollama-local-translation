@@ -28,6 +28,7 @@ This toolkit handles those parts so you can point it at a folder and walk away.
 | **Private by default** | Talks only to your Ollama host. No telemetry, no other network calls. |
 | **Resumable** | Translation memory is saved atomically after every chunk. Kill it, rerun the same command, and it picks up where it stopped. |
 | **Structure-safe** | JSON keys, numbers, and nesting survive. In HTML, `<code>`, `<pre>`, `<script>`, `<style>`, comments, and table bodies are never touched. |
+| **Fast dictionary queries** | A sorted `Dictionary` with prefix, range, count, floor and ceiling lookups, and an Aho-Corasick matcher that sends the model only the glossary terms each batch contains. |
 | **Placeholder checks** | Warns when `{name}`, `{{count}}`, `%s`, or `%1$s` go missing. |
 | **Self-healing batches** | Invalid JSON from the model? The batch is halved and retried, down to a single string. |
 | **Honest diagnostics** | `doctor --bench` measures your real tokens/sec and tells you if you're on GPU or CPU. |
@@ -63,9 +64,10 @@ ollama-translate --help
 | `ollama-translate text "Hello" --to French` | Translates strings and prints JSON |
 | `ollama-translate json en.json --to Japanese --out ja.json` | Translates every string in a locale file |
 | `ollama-translate html page.html --to German --lang de --out de/page.html` | Translates visible text and accessibility attributes |
+| `ollama-translate tm .cache/tm-hi.json --prefix Fix` | Queries a translation memory by prefix or range, no model needed |
 | `ollama-translate sandbox` | Starts a memory-capped CPU sandbox in Docker on port 11435 |
 
-Common options: `--tm <file>` for resumable memory, `--keep "Acme,Pro"` for terms that must stay as-is, `--domain "banking app"` for tone, `--model`, and `--host`. See the full [CLI reference](docs/cli.md).
+Common options: `--tm <file>` for resumable memory, `--glossary terms.json` for required translations, `--keep "Acme,Pro"` for terms that must stay as-is, `--domain "banking app"` for tone, `--model`, and `--host`. Optional speed-ups: `--concurrency`, `--sort-by-length`. See the full [CLI reference](docs/cli.md).
 
 ```text
 $ ollama-translate html examples/page.html --to "Hindi (hi-IN)" --lang hi --out hi/page.html
@@ -93,6 +95,19 @@ const { html } = await translateHtml(source, { target: "French (fr-FR)", lang: "
 
 Bring your own backend by passing `chat: async ({ system, user }) => rawText`. That is also how the test suite runs offline. See the [library reference](docs/library.md).
 
+### Dictionary queries
+
+```js
+import { Dictionary, GlossaryMatcher, loadTM } from "ollama-local-translation";
+
+const tm = Dictionary.from(loadTM(".cache/tm-hi.json"));
+tm.prefix("Fix");                   // every source string starting with "Fix"
+tm.range("A", "M", { limit: 20 });  // "A" <= key < "M"
+tm.countPrefix("Fix");              // O(log n), no listing
+
+new GlossaryMatcher(["photo", "KB"]).find("Upload a photo under 100KB"); // Set { "photo", "KB" }
+```
+
 ## How it works
 
 ```mermaid
@@ -101,7 +116,8 @@ flowchart LR
   B --> C{In translation<br/>memory?}
   C -- yes --> F
   C -- no --> D[Dedupe and chunk<br/>4 to 10 strings]
-  D --> E[Ollama<br/>format json, thinking off]
+  D --> P[Prune glossary<br/>to terms in the chunk]
+  P --> E[Ollama<br/>format json, thinking off]
   E -- invalid JSON --> G[Halve batch<br/>and retry]
   G --> E
   E -- ok --> H[Placeholder check]
