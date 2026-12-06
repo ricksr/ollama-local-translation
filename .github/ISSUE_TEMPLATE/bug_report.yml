@@ -1,0 +1,31 @@
+name: Bug report
+description: Something translated wrong, crashed, or ran unexpectedly slowly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the command you ran and the error output.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `ollama-translate doctor --bench`
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: macOS 15 / M2 Pro / Node 22 / native Ollama 0.9
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal input that reproduces it
+      description: A few strings or a trimmed HTML snippet. Remove anything private.
+      render: text

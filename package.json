@@ -1,15 +1,52 @@
 {
   "name": "ollama-local-translation",
-  "private": false,
+  "version": "1.0.0",
+  "description": "Private, local, resumable translation for JSON locale files and HTML pages, powered by Ollama. Zero dependencies.",
   "type": "module",
-  "description": "Ollama setup scripts and client for local batch translation (Cursor skill included)",
   "license": "MIT",
+  "author": "Sutirtha Rej",
+  "homepage": "https://github.com/ricksr/ollama-local-translation#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricksr/ollama-local-translation.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ricksr/ollama-local-translation/issues"
+  },
+  "keywords": [
+    "ollama",
+    "translation",
+    "i18n",
+    "l10n",
+    "localization",
+    "llm",
+    "qwen3",
+    "local-first",
+    "cursor",
+    "cli"
+  ],
   "engines": {
     "node": ">=20"
   },
+  "bin": {
+    "ollama-translate": "bin/ollama-translate.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "scripts",
+    "docs",
+    "cursor-skill"
+  ],
   "scripts": {
-    "warmup": "node scripts/warmup.mjs",
-    "example": "node examples/translate-json-batch.mjs",
-    "sandbox": "./scripts/start-ollama-sandbox.sh"
+    "test": "node --test test/*.test.mjs",
+    "doctor": "node bin/ollama-translate.mjs doctor",
+    "bench": "node bin/ollama-translate.mjs doctor --bench",
+    "warmup": "node bin/ollama-translate.mjs warmup",
+    "sandbox": "./scripts/start-ollama-sandbox.sh",
+    "example": "node examples/translate-json-batch.mjs"
   }
 }

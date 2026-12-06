@@ -11,6 +11,19 @@ description: >-
 
 Public toolkit: https://github.com/ricksr/ollama-local-translation
 
+## CLI first
+
+Prefer the bundled CLI over hand-written scripts:
+
+```bash
+npx github:ricksr/ollama-local-translation doctor --bench   # host, model, GPU vs CPU, real tok/s
+npx github:ricksr/ollama-local-translation json locales/en.json --to "Hindi (hi-IN)" \
+  --out locales/hi.json --tm .cache/tm-hi.json              # rerun the same command to resume
+npx github:ricksr/ollama-local-translation html page.html --to Japanese --lang ja --out ja/page.html
+```
+
+For custom pipelines, import `translateStrings`, `translateJsonObject`, `translateHtml`, `loadTM`, and `saveTM` from the package. Always run `doctor` before diagnosing slowness, and quote its numbers rather than guessing.
+
 ## Choose runtime (in order)
 
 1. **Native Ollama** (`http://127.0.0.1:11434`) — use on macOS/Linux when Metal/GPU is available. Fastest.
@@ -71,4 +84,4 @@ curl -s http://127.0.0.1:11434/api/ps   # or :11435
 
 ## Reference
 
-Read `docs/optimization.md` in the repo for chunk sizes, TM, and model notes.
+In the repo: `docs/cli.md`, `docs/library.md`, `docs/optimization.md`, and `docs/troubleshooting.md`.

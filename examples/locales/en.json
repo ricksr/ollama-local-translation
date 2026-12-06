@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "home": "Home",
+    "pricing": "Pricing",
+    "docs": "Documentation"
+  },
+  "hero": {
+    "title": "Translate your product without sending a single word to the cloud",
+    "cta": "Get started",
+    "greeting": "Welcome back, {name}!"
+  },
+  "cart": {
+    "items": "You have {{count}} items in your cart"
+  }
+}

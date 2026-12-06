@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting guide
+    url: https://github.com/ricksr/ollama-local-translation/blob/main/docs/troubleshooting.md
+    about: Slow runs, HTTP 499/500, and JSON errors are covered here.
